@@ -70,14 +70,17 @@
   function lancer() { if (lance) return; lance = true; document.documentElement.classList.add('pret'); setTimeout(function () { document.documentElement.classList.add('fini'); }, 3200); }
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { requestAnimationFrame(lancer); }); setTimeout(lancer, 1200); } else { lancer(); }
 
-  var hero = $('#hero'), scene = $('#scene'), gateau = $('#gateau'), l1 = $('#l1'), l2 = $('#l2');
+  var hero = $('#hero'), scene = $('#scene'), voile = $('#voile'), gateau = $('#gateau'), l1 = $('#l1'), l2 = $('#l2');
   var suite = $('#suite'), intro = $('#intro'), indice = $('#indice');
-  var c1 = [246, 241, 234], c2 = [236, 228, 218];
   var prete = function () { return document.documentElement.classList.contains('fini'); };
   function progres(el) { var r = el.getBoundingClientRect(); var tot = r.height - window.innerHeight; return tot > 0 ? clamp(-r.top / tot, 0, 1) : 0; }
   suite.style.visibility = 'hidden';
+  var dernierP = -1;
   function majHero() {
-    var p = progres(hero), e = lisse(clamp(p / 0.8, 0, 1));
+    var p = progres(hero);
+    if (p === dernierP) return; /* hors de l'accueil ou sans mouvement : rien à recalculer */
+    dernierP = p;
+    var e = lisse(clamp(p / 0.8, 0, 1));
     var vw = window.innerWidth / 100, vh = window.innerHeight / 100;
     var tx = tel() ? 0 : e * 13 * vw, ty = tel() ? -e * 15 * vh : e * 4 * vh, sc = 1 - (tel() ? .36 : .24) * e;
     gateau.style.transform = 'translate3d(' + tx + 'px,' + ty + 'px,0) scale(' + sc + ')';
@@ -87,14 +90,14 @@
     var o = clamp((e - .5) / .35, 0, 1);
     suite.style.opacity = o; suite.style.transform = 'translate3d(0,' + ((1 - o) * 16) + 'px,0)';
     suite.classList.toggle('vis', o > .6); suite.style.visibility = o > 0 ? 'visible' : 'hidden';
-    var c = c1.map(function (v, i) { return Math.round(v + (c2[i] - v) * e); }); scene.style.background = 'rgb(' + c.join(',') + ')';
+    voile.style.opacity = e; /* fondu ivoire vers pierre par opacité : aucun repeint de la scène (Modern Web Guidance, performance) */
   }
   var attente = false;
   function auDefilement() {
     if (attente) return; attente = true;
     requestAnimationFrame(function () { attente = false; entete.classList.toggle('plein', window.scrollY > 40); if (!reduit) majHero(); });
   }
-  window.addEventListener('scroll', auDefilement, { passive: true }); window.addEventListener('resize', auDefilement); auDefilement();
+  window.addEventListener('scroll', auDefilement, { passive: true }); window.addEventListener('resize', function () { dernierP = -1; auDefilement(); }); auDefilement();
 
   /* ---------- Apparitions ---------- */
   if ('IntersectionObserver' in window) {
@@ -146,7 +149,26 @@
   majGalerie();
 
   /* ---------- Composer : rendu ---------- */
-  var form = $('#form'), annonce = $('#annonce'), erreur = $('#erreur');
+  var form = $('#form'), annonce = $('#annonce'), erreur = $('#erreur'), envoi = $('#envoi');
+  /* Erreur : affichée dans l'étape à corriger, champ marqué aria-invalid et relié au message (Modern Web Guidance, formulaires) */
+  function effacerErreur() {
+    erreur.textContent = '';
+    $$('[aria-invalid]', form).forEach(function (c) {
+      c.removeAttribute('aria-invalid');
+      var d = (c.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== 'erreur'; }).join(' ');
+      if (d) c.setAttribute('aria-describedby', d); else c.removeAttribute('aria-describedby');
+    });
+    if (erreur.previousElementSibling !== envoi) envoi.after(erreur);
+  }
+  function montrerErreur(texte, etape, champ) {
+    effacerErreur();
+    if (etape && !etape.hidden) etape.appendChild(erreur);
+    if (champ && champ.matches('input')) {
+      champ.setAttribute('aria-invalid', 'true');
+      champ.setAttribute('aria-describedby', ((champ.getAttribute('aria-describedby') || '') + ' erreur').trim());
+    }
+    erreur.textContent = texte;
+  }
   function puce(txt, actif, petit, fn) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'puce';
     b.setAttribute('aria-pressed', actif ? 'true' : 'false'); b.textContent = txt;
@@ -158,7 +180,7 @@
     d.innerHTML = '<label for="' + id + '"></label><input id="' + id + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '">' + (aide ? '<p class="aide"></p>' : '');
     $('label', d).textContent = label; var i = $('input', d); i.value = valeur;
     if (aide) $('.aide', d).textContent = aide;
-    i.addEventListener('input', function () { fn(i.value); majPrix(); sauver(); });
+    i.addEventListener('input', function () { effacerErreur(); fn(i.value); majPrix(); sauver(); });
     return d;
   }
 
@@ -218,20 +240,20 @@
   }
 
   function rendre() {
-    erreur.textContent = '';
-    var zF = $('#choixFete'); zF.innerHTML = '';
+    effacerErreur();
+    var zF = $('#choixFete'); zF.replaceChildren();
     FETES.forEach(function (f) { zF.appendChild(puce(f, f === etat.fete, null, function () { choisirFete(f); })); });
 
     var gs = gateauxPour(etat.fete);
     $('#etapeGateau').hidden = !etat.fete;
-    var zG = $('#choixGateau'); zG.innerHTML = '';
+    var zG = $('#choixGateau'); zG.replaceChildren();
     gs.forEach(function (g) { zG.appendChild(puce(GATEAUX[g].l, g === etat.gateau, GATEAUX[g].s, function () { choisirGateau(g); })); });
 
     var suiteVisible = !!etat.gateau;
     ['#etapeTaille', '#etapeSaveur', '#etapeDecor', '#etapeDouceurs', '#etapeDate', '#envoi'].forEach(function (s) { $(s).hidden = !suiteVisible; });
 
     /* Taille */
-    var zT = $('#zoneTaille'); zT.innerHTML = '';
+    var zT = $('#zoneTaille'); zT.replaceChildren();
     if (etat.gateau === 'layer' || etat.gateau === 'number') {
       $('#e3txt').textContent = 'Le nombre de parts';
       var p = document.createElement('div'); p.className = 'puces';
@@ -255,7 +277,7 @@
     }
 
     /* Saveur ou garniture */
-    var zS = $('#choixSaveur'); zS.innerHTML = '';
+    var zS = $('#choixSaveur'); zS.replaceChildren();
     var compo = $('#compo');
     if (etat.gateau === 'number') {
       $('#e4txt').textContent = 'La garniture'; zS.className = 'puces';
@@ -392,7 +414,7 @@
       CHAMPS.forEach(function (id) { if (s.champs && s.champs[id]) $('#' + id).value = s.champs[id]; });
     } catch (e) { /* rien */ }
   }
-  CHAMPS.forEach(function (id) { $('#' + id).addEventListener('input', function () { erreur.textContent = ''; majRecap(); sauver(); }); });
+  CHAMPS.forEach(function (id) { $('#' + id).addEventListener('input', function () { effacerErreur(); majRecap(); sauver(); }); });
 
   /* ---------- Le récapitulatif, repris tel quel dans le message ---------- */
   function lignesRecap() {
@@ -410,7 +432,7 @@
   function majRecap() {
     var r = $('#recapListe'); if (!r) return;
     var L = lignesRecap();
-    r.innerHTML = '';
+    r.replaceChildren();
     L.forEach(function (l) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = l[0]; dd.textContent = l[1]; r.appendChild(dt); r.appendChild(dd); });
     $('#recap').hidden = !etat.fete;
     var p = prix(), t = p.devis ? 'Prix dans ma réponse' : p.total ? 'À partir de ' + euros(p.total) : etat.gateau === 'wedding' ? 'À partir de 5 € la part' : '';
@@ -456,13 +478,13 @@
     ev.preventDefault();
     var m = manque(), boite = $('#message');
     if (m) {
-      erreur.textContent = m[0];
       var cible = $(m[2]); var foc = cible && (cible.matches('input') ? cible : $('button, input', cible));
+      montrerErreur(m[0], $(m[1]), cible);
       $(m[1]).scrollIntoView({ behavior: reduit ? 'auto' : 'smooth', block: 'center' });
       if (foc) setTimeout(function () { foc.focus({ preventScroll: true }); }, reduit ? 0 : 450);
       return;
     }
-    erreur.textContent = '';
+    effacerErreur();
     ref = ref || 'LK-' + Date.now().toString(36).slice(-5).toUpperCase();
     var t = texteMessage(ref);
     $('#messageTexte').textContent = t;
