@@ -70,7 +70,7 @@
   function lancer() { if (lance) return; lance = true; document.documentElement.classList.add('pret'); setTimeout(function () { document.documentElement.classList.add('fini'); }, 3200); }
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { requestAnimationFrame(lancer); }); setTimeout(lancer, 1200); } else { lancer(); }
 
-  var hero = $('#hero'), scene = $('#scene'), voile = $('#voile'), gateau = $('#gateau'), l1 = $('#l1'), l2 = $('#l2');
+  var hero = $('#hero'), voile = $('#voile'), gateau = $('#gateau'), l1 = $('#l1'), l2 = $('#l2');
   var suite = $('#suite'), intro = $('#intro'), indice = $('#indice');
   var prete = function () { return document.documentElement.classList.contains('fini'); };
   function progres(el) { var r = el.getBoundingClientRect(); var tot = r.height - window.innerHeight; return tot > 0 ? clamp(-r.top / tot, 0, 1) : 0; }
@@ -152,6 +152,7 @@
   var form = $('#form'), annonce = $('#annonce'), erreur = $('#erreur'), envoi = $('#envoi');
   /* Erreur : affichée dans l'étape à corriger, champ marqué aria-invalid et relié au message (Modern Web Guidance, formulaires) */
   function effacerErreur() {
+    erreur.dataset.n = '';
     erreur.textContent = '';
     $$('[aria-invalid]', form).forEach(function (c) {
       c.removeAttribute('aria-invalid');
@@ -167,7 +168,9 @@
       champ.setAttribute('aria-invalid', 'true');
       champ.setAttribute('aria-describedby', ((champ.getAttribute('aria-describedby') || '') + ' erreur').trim());
     }
-    erreur.textContent = texte;
+    /* texte posé juste après le déplacement : une zone d'alerte déjà en place dont le contenu change est annoncée de façon fiable */
+    var marque = erreur.dataset.n = String(Date.now());
+    setTimeout(function () { if (erreur.dataset.n === marque) erreur.textContent = texte; }, 60);
   }
   function puce(txt, actif, petit, fn) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'puce';
