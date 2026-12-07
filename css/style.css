@@ -48,6 +48,7 @@ img{display:block;max-width:100%}
 /* ---------- Accueil : le gâteau se pose entre les deux lignes ---------- */
 .hero{position:relative;height:230vh}
 .scene{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--ivoire)}
+.voile{position:absolute;inset:0;background:var(--pierre);opacity:0;pointer-events:none}
 .titre{position:absolute;inset:0;margin:0;font-weight:300;font-size:clamp(70px,15vw,280px);line-height:.84;letter-spacing:-.055em;pointer-events:none}
 .ligne{position:absolute;left:var(--pad);right:var(--pad);overflow:hidden;padding-top:.14em;will-change:transform}
 .ligne.l1{top:calc(13vh - .14em);z-index:1}
@@ -172,6 +173,7 @@ img{display:block;max-width:100%}
 .champ label{display:block;font-size:14px;margin-bottom:6px;color:var(--texte2)}
 .champ input,.champ textarea{width:100%;font-size:16px;padding:12px 0;border:0;border-bottom:1px solid var(--encre);background:transparent;border-radius:0}
 .champ textarea{resize:vertical;min-height:48px}
+.champ input[aria-invalid="true"]{border-bottom-color:var(--erreur)}
 .champ input:focus,.champ textarea:focus{outline:none;border-bottom-width:2px;padding-bottom:11px}
 .aide{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--gris)}
 .compteurs{display:grid;gap:10px}
