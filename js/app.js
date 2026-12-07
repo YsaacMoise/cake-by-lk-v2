@@ -242,7 +242,22 @@
     annonce.textContent = p.devis ? 'Prix donné dans ma réponse.' : p.total ? 'Prix de départ : ' + p.total + ' euros.' : '';
   }
 
+  /* Clavier : un clic sur un choix reconstruit les boutons ; le focus revient sur le bouton équivalent au lieu de repartir en haut de la page */
+  var ZONES_CHOIX = ['choixFete', 'choixGateau', 'zoneTaille', 'choixSaveur'];
   function rendre() {
+    var actif = document.activeElement, memo = null;
+    ZONES_CHOIX.forEach(function (id) {
+      var z = document.getElementById(id);
+      if (!memo && z && actif && z.contains(actif) && actif.matches('button')) memo = { id: id, i: Array.prototype.indexOf.call(z.querySelectorAll('button'), actif) };
+    });
+    rendreZones();
+    if (memo && !document.contains(actif)) {
+      var z = document.getElementById(memo.id), bs = z ? z.querySelectorAll('button') : [];
+      var cible = bs[memo.i] || bs[0];
+      if (cible && !cible.closest('[hidden]')) cible.focus({ preventScroll: true });
+    }
+  }
+  function rendreZones() {
     effacerErreur();
     var zF = $('#choixFete'); zF.replaceChildren();
     FETES.forEach(function (f) { zF.appendChild(puce(f, f === etat.fete, null, function () { choisirFete(f); })); });
